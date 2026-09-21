@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:loot_table",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": "elixir:chests/elixir"
+        }
+      ],
+      "functions": [
+        {
+          "function": "elixir:randomize_pharm",
+          "negative": true
+        },
+        {
+          "function": "minecraft:set_count",
+          "count": {
+            "type": "minecraft:uniform",
+            "min": 2,
+            "max": 4
+          }
+        }
+      ]
+    }
+  ],
+  "random_sequence": "elixir:chests/negative_elixir"
+}

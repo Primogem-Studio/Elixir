@@ -22,6 +22,7 @@ public class Elixir {
         ElixirActions.ACTIONS.register(bus);
         ElixirCalculators.CALCULATORS.register(bus);
         ElixirDataAttachments.ATTACHMENT_TYPES.register(bus);
+        ElixirLootFunctions.FUNCTIONS.register(bus);
         ElixirConfig.load();
         bus.addListener(ElixirBlockEntityTypes::onRegisterCapabilities);
     }

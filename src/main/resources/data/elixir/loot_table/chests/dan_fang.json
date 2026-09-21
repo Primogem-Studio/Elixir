@@ -2,13 +2,9 @@
   "type": "minecraft:loot_table",
   "pools": [
     {
-      "name": "common",
-      "rolls": 1.0,
+      "name": "formula",
+      "rolls": 1,
       "entries": [
-        {
-          "type": "minecraft:empty",
-          "weight": 6
-        },
         {
           "type": "minecraft:item",
           "name": "minecraft:paper",
@@ -143,16 +139,6 @@
               }
             }
           ]
-        }
-      ]
-    },
-    {
-      "name": "rare",
-      "rolls": 1.0,
-      "entries": [
-        {
-          "type": "minecraft:empty",
-          "weight": 8
         },
         {
           "type": "minecraft:item",
@@ -288,16 +274,6 @@
               }
             }
           ]
-        }
-      ]
-    },
-    {
-      "name": "legendary",
-      "rolls": 1.0,
-      "entries": [
-        {
-          "type": "minecraft:empty",
-          "weight": 10
         },
         {
           "type": "minecraft:item",

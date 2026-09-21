@@ -1,0 +1,429 @@
+{
+  "type": "minecraft:loot_table",
+  "pools": [
+    {
+      "name": "elixir",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "elixir:elixir",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "elixir:elixir": {
+                  "off": "elixir:off/blaze_powder",
+                  "pharm": 100,
+                  "main": [
+                    "elixir:main/feather"
+                  ]
+                },
+                "minecraft:item_name": "{\"translate\":\"item.elixir.pill.light_feather\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "elixir:elixir",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "elixir:elixir": {
+                  "off": "elixir:off/blaze_powder",
+                  "pharm": 100,
+                  "main": [
+                    "elixir:main/sugar"
+                  ]
+                },
+                "minecraft:item_name": "{\"translate\":\"item.elixir.pill.gale\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "elixir:elixir",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "elixir:elixir": {
+                  "off": "elixir:off/redstone",
+                  "pharm": 100,
+                  "main": [
+                    "elixir:main/golden_apple"
+                  ]
+                },
+                "minecraft:item_name": "{\"translate\":\"item.elixir.pill.iron_turtle\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "elixir:elixir",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "elixir:elixir": {
+                  "off": "elixir:off/blaze_powder",
+                  "pharm": 100,
+                  "main": [
+                    "elixir:main/pufferfish"
+                  ]
+                },
+                "minecraft:item_name": "{\"translate\":\"item.elixir.pill.water_breath\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "elixir:elixir",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "elixir:elixir": {
+                  "off": "elixir:off/dirt",
+                  "pharm": 100,
+                  "main": [
+                    "elixir:main/dandelion"
+                  ]
+                },
+                "minecraft:item_name": "{\"translate\":\"item.elixir.pill.excavate\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "elixir:elixir",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "elixir:elixir": {
+                  "off": "elixir:off/redstone",
+                  "pharm": 100,
+                  "main": [
+                    "elixir:main/blaze_powder"
+                  ]
+                },
+                "minecraft:item_name": "{\"translate\":\"item.elixir.pill.strength_pill\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "elixir:elixir",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "elixir:elixir": {
+                  "off": "elixir:off/redstone",
+                  "pharm": 100,
+                  "main": [
+                    "elixir:main/magma_cream"
+                  ]
+                },
+                "minecraft:item_name": "{\"translate\":\"item.elixir.pill.fire_resist\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "elixir:elixir",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "elixir:elixir": {
+                  "off": "elixir:off/redstone",
+                  "pharm": 100,
+                  "main": [
+                    "elixir:main/ender_pearl"
+                  ]
+                },
+                "minecraft:item_name": "{\"translate\":\"item.elixir.pill.shadow\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "elixir:elixir",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "elixir:elixir": {
+                  "off": "elixir:off/redstone",
+                  "pharm": 100,
+                  "main": [
+                    "elixir:main/glistering_melon_slice"
+                  ]
+                },
+                "minecraft:item_name": "{\"translate\":\"item.elixir.pill.heal\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "elixir:elixir",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "elixir:elixir": {
+                  "off": "elixir:off/redstone",
+                  "pharm": 100,
+                  "main": [
+                    "elixir:main/red_mushroom"
+                  ]
+                },
+                "minecraft:item_name": "{\"translate\":\"item.elixir.pill.thunder\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "elixir:elixir",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "elixir:elixir": {
+                  "off": "elixir:off/redstone",
+                  "pharm": 100,
+                  "main": [
+                    "elixir:main/ghast_tear",
+                    "elixir:main/golden_apple"
+                  ]
+                },
+                "minecraft:item_name": "{\"translate\":\"item.elixir.pill.rebirth\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "elixir:elixir",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "elixir:elixir": {
+                  "off": "elixir:off/blaze_powder",
+                  "pharm": 100,
+                  "main": [
+                    "elixir:main/golden_carrot"
+                  ]
+                },
+                "minecraft:item_name": "{\"translate\":\"item.elixir.pill.night_vision\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "elixir:elixir",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "elixir:elixir": {
+                  "off": "elixir:off/blaze_powder",
+                  "pharm": 100,
+                  "main": [
+                    "elixir:main/rabbit_foot"
+                  ]
+                },
+                "minecraft:item_name": "{\"translate\":\"item.elixir.pill.rabbit_leap\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "elixir:elixir",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "elixir:elixir": {
+                  "off": "elixir:off/redstone",
+                  "pharm": 100,
+                  "main": [
+                    "elixir:main/amethyst_shard"
+                  ]
+                },
+                "minecraft:item_name": "{\"translate\":\"item.elixir.pill.true_lightning\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "elixir:elixir",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "elixir:elixir": {
+                  "off": "elixir:off/blaze_powder",
+                  "pharm": 100,
+                  "main": [
+                    "elixir:main/gunpowder"
+                  ]
+                },
+                "minecraft:item_name": "{\"translate\":\"item.elixir.pill.explosive\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "elixir:elixir",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "elixir:elixir": {
+                  "off": "elixir:off/blaze_powder",
+                  "pharm": 100,
+                  "main": [
+                    "elixir:main/tnt"
+                  ]
+                },
+                "minecraft:item_name": "{\"translate\":\"item.elixir.pill.massive_blast\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "elixir:elixir",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "elixir:elixir": {
+                  "off": "elixir:off/redstone",
+                  "pharm": 100,
+                  "main": [
+                    "elixir:main/dirt"
+                  ]
+                },
+                "minecraft:item_name": "{\"translate\":\"item.elixir.pill.virulent\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "elixir:elixir",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "elixir:elixir": {
+                  "off": "elixir:off/redstone",
+                  "pharm": 100,
+                  "main": [
+                    "elixir:main/red_mushroom",
+                    "elixir:main/gunpowder"
+                  ]
+                },
+                "minecraft:item_name": "{\"translate\":\"item.elixir.pill.storm_fire\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "elixir:elixir",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "elixir:elixir": {
+                  "off": "elixir:off/redstone",
+                  "pharm": 100,
+                  "main": [
+                    "elixir:main/ender_pearl",
+                    "elixir:main/ghast_tear"
+                  ]
+                },
+                "minecraft:item_name": "{\"translate\":\"item.elixir.pill.nether_shadow\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "elixir:elixir",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "elixir:elixir": {
+                  "off": "elixir:off/redstone",
+                  "pharm": 100,
+                  "main": [
+                    "elixir:main/blaze_powder",
+                    "elixir:main/golden_apple"
+                  ]
+                },
+                "minecraft:item_name": "{\"translate\":\"item.elixir.pill.supreme\"}"
+              }
+            }
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "function": "elixir:randomize_pharm"
+        },
+        {
+          "function": "minecraft:set_count",
+          "count": {
+            "type": "minecraft:uniform",
+            "min": 1,
+            "max": 2
+          }
+        }
+      ]
+    }
+  ],
+  "random_sequence": "elixir:chests/elixir"
+}

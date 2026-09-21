@@ -1,6 +1,8 @@
 {
   "replace": false,
   "entries": [
-    "elixir:chests/inject_dan_fang"
+    "elixir:chests/inject_dan_fang",
+    "elixir:chests/inject_elixir",
+    "elixir:chests/inject_negative_elixir"
   ]
 }
