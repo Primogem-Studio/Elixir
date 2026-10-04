@@ -25,8 +25,15 @@ public record FurnaceVisual(
         Map<Integer, FurnaceVisual> tiers,
         boolean random,
         int fixed,
-        List<FurnaceVisual> options
+        List<FurnaceVisual> options,
+        Optional<List<ResourceLocation>> preservedTextures,
+        Optional<Map<ResourceLocation, ResourceLocation>> texturePresets
 ) {
+    public FurnaceVisual {
+        preservedTextures = preservedTextures.map(List::copyOf);
+        texturePresets = texturePresets.map(Map::copyOf);
+    }
+
     public static final ResourceLocation DEFAULT_ID = ResourceLocation.fromNamespaceAndPath(MOD_ID, "default");
     public static final ResourceLocation FALLBACK_ID = ResourceLocation.fromNamespaceAndPath(MOD_ID, "elixir");
     public static final ResourceLocation DEFAULT_ACTIVE_TEXTURE = ResourceLocation.withDefaultNamespace("block/lava_flow");
@@ -49,7 +56,9 @@ public record FurnaceVisual(
                             .lenientOptionalFieldOf("tiers", Map.of()).forGetter(FurnaceVisual::tiers),
                     Codec.BOOL.lenientOptionalFieldOf("random", false).forGetter(FurnaceVisual::random),
                     Codec.INT.lenientOptionalFieldOf("fixed", 0).forGetter(FurnaceVisual::fixed),
-                    self.listOf().lenientOptionalFieldOf("options", List.of()).forGetter(FurnaceVisual::options)
+                    self.listOf().lenientOptionalFieldOf("options", List.of()).forGetter(FurnaceVisual::options),
+                    ResourceLocation.CODEC.listOf().optionalFieldOf("preserved_textures").forGetter(FurnaceVisual::preservedTextures),
+                    Codec.unboundedMap(ResourceLocation.CODEC, ResourceLocation.CODEC).optionalFieldOf("texture_presets").forGetter(FurnaceVisual::texturePresets)
             ).apply(instance, FurnaceVisual::new))
     );
 
@@ -86,12 +95,48 @@ public record FurnaceVisual(
                 other.coverTexture.isPresent() ? other.coverTexture : coverTexture,
                 other.activeTexture.isPresent() ? other.activeTexture : activeTexture,
                 other.activeColor.isPresent() ? other.activeColor : activeColor,
-                tiers, random, fixed, options);
+                tiers, random, fixed, options,
+                other.preservedTextures.isPresent() ? other.preservedTextures : preservedTextures,
+                other.texturePresets.isPresent() ? other.texturePresets : texturePresets);
     }
 
     public FurnaceVisual flattened() {
         return new FurnaceVisual(model, texture, coverModel, coverTexture, activeTexture, activeColor,
-                Map.of(), false, 0, List.of());
+                Map.of(), false, 0, List.of(), preservedTextures, texturePresets);
+    }
+
+    public FurnaceVisual withModelDefaults(FurnaceVisual defaults) {
+        if (model.isEmpty() || !model.equals(defaults.model)) return this;
+        return new FurnaceVisual(model, texture, coverModel.isPresent() ? coverModel : defaults.coverModel,
+                coverTexture, activeTexture, activeColor, tiers, random, fixed, options,
+                preservedTextures.isPresent() ? preservedTextures : defaults.preservedTextures,
+                texturePresets.isPresent() ? texturePresets : defaults.texturePresets);
+    }
+
+    public FurnaceVisual resolveModelDefaults(Level level) {
+        if (model.isEmpty() || texturePresets.isPresent() && preservedTextures.isPresent() && coverModel.isPresent()) return this;
+        var registry = level.registryAccess().registry(ElixirRegistries.FURNACE_VISUAL).orElse(null);
+        if (registry == null) return this;
+        for (var entry : registry) {
+            var defaults = entry.findModel(model.get());
+            if (defaults != null) return withModelDefaults(defaults);
+        }
+        return this;
+    }
+
+    private FurnaceVisual findModel(ResourceLocation id) {
+        if (model.filter(id::equals).isPresent()) return this;
+        for (var option : options) {
+            var found = merge(option).flattened();
+            if (found.model.filter(id::equals).isPresent()) return found;
+            found = option.findModel(id);
+            if (found != null) return found;
+        }
+        for (var tier : tiers.values()) {
+            var found = merge(tier).flattened();
+            if (found.model.filter(id::equals).isPresent()) return found;
+        }
+        return null;
     }
 
     public static FurnaceVisual getDefault(Level level) {
@@ -109,7 +154,7 @@ public record FurnaceVisual(
     private static FurnaceVisual aggregate(FurnaceVisual base, Registry<FurnaceVisual> registry) {
         var baseFields = base == null ? new FurnaceVisual(
                 Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-                Optional.empty(), Optional.empty(), Map.of(), false, 0, List.of()) : base;
+                Optional.empty(), Optional.empty(), Map.of(), false, 0, List.of(), Optional.empty(), Optional.empty()) : base;
         var options = new LinkedHashSet<>(baseFields.options());
         var tiers = new LinkedHashMap<>(baseFields.tiers());
         for (var entry : registry) {
@@ -119,6 +164,6 @@ public record FurnaceVisual(
         return new FurnaceVisual(
                 baseFields.model(), baseFields.texture(), baseFields.coverModel(), baseFields.coverTexture(),
                 baseFields.activeTexture(), baseFields.activeColor(),
-                tiers, true, 0, List.copyOf(options));
+                tiers, true, 0, List.copyOf(options), baseFields.preservedTextures(), baseFields.texturePresets());
     }
 }

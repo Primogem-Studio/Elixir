@@ -24,6 +24,7 @@ import net.per.elixir.event.ClientEvent;
 import net.per.elixir.registry.ElixirBlocks;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static net.per.elixir.Elixir.MOD_ID;
@@ -33,7 +34,7 @@ public class LargeFurnaceRenderer implements BlockEntityRenderer<LargeFurnaceBlo
     private static final Map<SwapKey, BakedModel> SWAP_CACHE = new HashMap<>();
     private static final int SWAP_CACHE_LIMIT = 256;
 
-    private record SwapKey(BakedModel model, TextureAtlasSprite sprite, BlockState state) {
+    private record SwapKey(BakedModel model, TextureAtlasSprite sprite, BlockState state, List<ResourceLocation> preservedTextures) {
     }
 
     public LargeFurnaceRenderer(BlockEntityRendererProvider.Context context) {
@@ -66,17 +67,17 @@ public class LargeFurnaceRenderer implements BlockEntityRenderer<LargeFurnaceBlo
 
         var furnaceModel = customModel ? resolveModel(mc, part.model().get(), dispatcher.getBlockModel(furnaceState))
                 : dispatcher.getBlockModel(furnaceState);
-        furnaceModel = swapTexture(mc, furnaceModel, furnaceState, part != null ? part.texture().orElse(null) : null);
+        furnaceModel = swapTexture(mc, furnaceModel, furnaceState, part != null ? part.texture().orElse(null) : null, FurnaceTexturePresets.preservedTextures(part));
         poseStack.pushPose();
         poseStack.translate(-half, -half + 0.002f, -half);
         poseStack.scale(n, n, n);
         if (customModel) applyFacing(poseStack, be.facing());
-        dispatcher.getModelRenderer().renderModel(poseStack.last(), buf, furnaceState, furnaceModel, 1f, 1f, 1f, light, packedOverlay);
+        FurnaceTexturePresets.render(part, be, partialTick, poseStack, buf, furnaceState, furnaceModel, light, packedOverlay);
         if (be.started()) {
             var maskModel = resolveModel(mc, MASK_MODEL, null);
             if (maskModel != null) {
                 var activeTex = part != null ? part.activeTexture().orElse(null) : null;
-                if (activeTex != null) maskModel = swapTexture(mc, maskModel, furnaceState, activeTex);
+                if (activeTex != null) maskModel = swapTexture(mc, maskModel, furnaceState, activeTex, FurnaceTexturePresets.preservedTextures(part));
                 int color = part != null ? part.activeColor().orElse(0xFFFFFFFF) : 0xFFFFFFFF;
                 dispatcher.getModelRenderer().renderModel(poseStack.last(), buf, furnaceState, maskModel,
                         ((color >> 16) & 0xFF) / 255f, ((color >> 8) & 0xFF) / 255f, (color & 0xFF) / 255f,
@@ -89,11 +90,11 @@ public class LargeFurnaceRenderer implements BlockEntityRenderer<LargeFurnaceBlo
         var customCover = part != null && part.coverModel().isPresent();
         var coverModel = customCover ? resolveModel(mc, part.coverModel().get(), dispatcher.getBlockModel(coverState))
                 : dispatcher.getBlockModel(coverState);
-        coverModel = swapTexture(mc, coverModel, coverState, part != null ? part.coverTexture().orElse(null) : null);
+        coverModel = swapTexture(mc, coverModel, coverState, part != null ? part.coverTexture().orElse(null) : null, FurnaceTexturePresets.preservedTextures(part));
         poseStack.pushPose();
         poseStack.translate(-half, n - half, -half);
         poseStack.scale(n, n, n);
-        dispatcher.getModelRenderer().renderModel(poseStack.last(), buf, coverState, coverModel, 1f, 1f, 1f, light, packedOverlay);
+        FurnaceTexturePresets.render(part, be, partialTick, poseStack, buf, coverState, coverModel, light, packedOverlay);
         poseStack.popPose();
     }
 
@@ -120,15 +121,15 @@ public class LargeFurnaceRenderer implements BlockEntityRenderer<LargeFurnaceBlo
         return model == mc.getModelManager().getMissingModel() ? fallback : model;
     }
 
-    public static BakedModel swapTexture(Minecraft mc, BakedModel model, BlockState state, ResourceLocation texture) {
+    public static BakedModel swapTexture(Minecraft mc, BakedModel model, BlockState state, ResourceLocation texture, List<ResourceLocation> preservedTextures) {
         if (texture == null) return model;
         var sprite = resolveSprite(mc, texture);
         if (sprite == null) return model;
-        var key = new SwapKey(model, sprite, state);
+        var key = new SwapKey(model, sprite, state, List.copyOf(preservedTextures));
         var cached = SWAP_CACHE.get(key);
         if (cached != null) return cached;
         if (SWAP_CACHE.size() >= SWAP_CACHE_LIMIT) SWAP_CACHE.clear();
-        var swapped = new SpriteSwapModel(model, sprite, state);
+        var swapped = new SpriteSwapModel(model, sprite, state, key.preservedTextures());
         SWAP_CACHE.put(key, swapped);
         return swapped;
     }

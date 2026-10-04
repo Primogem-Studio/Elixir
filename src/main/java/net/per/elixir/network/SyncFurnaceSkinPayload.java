@@ -24,7 +24,9 @@ public record SyncFurnaceSkinPayload(BlockPos core, FurnaceVisual visual) implem
             return new SyncFurnaceSkinPayload(core, new FurnaceVisual(
                     readRl(buf), readRl(buf), readRl(buf), readRl(buf), readRl(buf),
                     buf.readBoolean() ? Optional.of(buf.readInt()) : Optional.empty(),
-                    Map.of(), false, 0, List.of()));
+                    Map.of(), false, 0, List.of(),
+                    buf.readBoolean() ? Optional.of(buf.readList(b -> b.readResourceLocation())) : Optional.empty(),
+                    buf.readBoolean() ? Optional.of(buf.readMap(b -> b.readResourceLocation(), b -> b.readResourceLocation())) : Optional.empty()));
         }
 
         @Override
@@ -43,6 +45,10 @@ public record SyncFurnaceSkinPayload(BlockPos core, FurnaceVisual visual) implem
             writeRl(buf, visual.activeTexture());
             buf.writeBoolean(visual.activeColor().isPresent());
             visual.activeColor().ifPresent(buf::writeInt);
+            buf.writeBoolean(visual.preservedTextures().isPresent());
+            visual.preservedTextures().ifPresent(textures -> buf.writeCollection(textures, (b, rl) -> b.writeResourceLocation(rl)));
+            buf.writeBoolean(visual.texturePresets().isPresent());
+            visual.texturePresets().ifPresent(presets -> buf.writeMap(presets, (b, rl) -> b.writeResourceLocation(rl), (b, rl) -> b.writeResourceLocation(rl)));
         }
     };
 

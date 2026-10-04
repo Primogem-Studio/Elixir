@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -69,7 +70,7 @@ public class LargeFurnaceBlockEntity extends AbstractAlchemyFurnaceBlockEntity {
     }
 
     public FurnaceVisual currentVisual(Level level) {
-        if (pinnedVisual != null) return pinnedVisual;
+        if (pinnedVisual != null) return pinnedVisual.resolveModelDefaults(level);
         var visual = FurnaceVisual.getDefault(level);
         return visual == null ? null : visual.select(size, worldPosition.asLong());
     }
@@ -217,6 +218,10 @@ public class LargeFurnaceBlockEntity extends AbstractAlchemyFurnaceBlockEntity {
         visual.coverTexture().ifPresent(rl -> pin.putString("cover_texture", rl.toString()));
         visual.activeTexture().ifPresent(rl -> pin.putString("active_texture", rl.toString()));
         visual.activeColor().ifPresent(c -> pin.putInt("active_color", c));
+        visual.preservedTextures().ifPresent(textures -> ResourceLocation.CODEC.listOf()
+                .encodeStart(NbtOps.INSTANCE, textures).result().ifPresent(value -> pin.put("preserved_textures", value)));
+        visual.texturePresets().ifPresent(presets -> com.mojang.serialization.Codec.unboundedMap(ResourceLocation.CODEC, ResourceLocation.CODEC)
+                .encodeStart(NbtOps.INSTANCE, presets).result().ifPresent(value -> pin.put("texture_presets", value)));
         tag.put("pinned_visual", pin);
     }
 
@@ -230,7 +235,11 @@ public class LargeFurnaceBlockEntity extends AbstractAlchemyFurnaceBlockEntity {
                 optRl(pin, "cover_texture"),
                 optRl(pin, "active_texture"),
                 pin.contains("active_color") ? Optional.of(pin.getInt("active_color")) : Optional.empty(),
-                Map.of(), false, 0, List.of());
+                Map.of(), false, 0, List.of(),
+                pin.contains("preserved_textures") ? ResourceLocation.CODEC.listOf()
+                        .parse(NbtOps.INSTANCE, pin.get("preserved_textures")).result() : Optional.empty(),
+                pin.contains("texture_presets") ? com.mojang.serialization.Codec.unboundedMap(ResourceLocation.CODEC, ResourceLocation.CODEC)
+                        .parse(NbtOps.INSTANCE, pin.get("texture_presets")).result() : Optional.empty());
     }
 
     private static Optional<ResourceLocation> optRl(CompoundTag tag, String key) {

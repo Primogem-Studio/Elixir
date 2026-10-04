@@ -215,6 +215,8 @@ CALCULATORS.register("my_calc", () -> (sum, base) -> (int) (sum + base));
 | --- | --- | --- |
 | `model` | 资源路径 | 炉体模型，如 `elixir:block/elixir_furnace`，缺省用默认炉体模型。 |
 | `texture` | 资源路径 | 强制替换炉体贴图，如 `elixir:block/elixir_furnace`，缺省用模型自带贴图。 |
+| `preserved_textures` | 资源路径数组 | 换肤时保留这些原始贴图，适用于炉体、上鼎和丹火。例如 `["your_pack:block/outline_white"]`。未配置时沿用旧版全部替换的行为；选项和等级中省略则继承，显式 `[]` 清空继承。 |
+| `texture_presets` | 贴图路径 → 预设 ID | 为炉体、上鼎的指定贴图配置动态绘制预设；这些贴图自动跳过换肤。省略继承，`{}` 清空；旧包不配置则不启用。 |
 | `cover_model` | 资源路径 | 上鼎模型，缺省用默认上鼎。 |
 | `cover_texture` | 资源路径 | 上鼎贴图，缺省用模型自带。 |
 | `active_texture` | 资源路径 | 丹火动态纹理（见下文「丹火」），缺省为 `minecraft:block/lava_flow`。 |
@@ -305,3 +307,31 @@ CALCULATORS.register("my_calc", () -> (sum, base) -> (int) (sum + base));
 **现有默认配置（`default.json`）：** 7 格炉使用 `elixir_furnace2` 贴图与蓝色 `water_still` 丹火；31 格炉使用 `elixir_furnace_test` 模型与 `elixir_furnace31` 贴图。
 
 模型与贴图路径指向 assets，自定义模型/贴图需由资源包提供。`assets/elixir/textures/block/` 下的贴图会自动收入方块图集，资源包在此目录添加文件即可直接被 `texture` 引用。
+
+### 负块动态纹理预设
+
+在外观条目、`options` 或 `tiers` 中配置：
+
+```json
+{
+  "model": "elixir:block/elixir_furnace_outline",
+  "texture_presets": {
+    "elixir:block/elixir_furnace_outline_white": "elixir:elixir_grade"
+  }
+}
+```
+
+`elixir:elixir_grade` 只在有丹正在炼制时生效：使用当前药理、炼丹经验、稳定性、温度稳定性与辅料，按照出丹公式推算当前可能的丹品，并直接调用 `ElixirItem.getColor`，色号与丹物品一致。此预估不抽取随机失败结果、不消耗材料，也不读取成品槽；空炉、停止炼制、缺少预测数据时为白色。未知预设 ID 同样回退为白色。客户端通过已有炉体状态同步更新预测。目标颜色每 5 个游戏 tick 最多计算一次，同一炉体与炉盖共用缓存；渲染使用 partialTick 在 5 tick 内平滑插值，空炉/停止炼制后平滑回白（含采样等待最多 10 tick）。
+
+模型需在目标贴图的面上设置 `tintindex`（如 `0`），纯白纹理可完整呈现品阶色；其他贴图不受影响。
+
+外部模组可在客户端初始化时注册自己的预设，无需修改渲染器：
+
+```java
+FurnaceTexturePresets.registerColor(
+    ResourceLocation.fromNamespaceAndPath("your_mod", "custom_color"),
+    context -> 0xFF77DDFF
+);
+```
+
+若要自定义绘制逻辑，使用 `FurnaceTexturePresets.register(id, context -> { ... })`。上下文包含炉体（预览无炉体时可能为 null）、partialTick、姿态、顶点缓冲、光照、overlay 和仅含目标纹理面的模型；可调用 `context.draw(argb)` 绘制，也可自行使用上下文渲染。`draw` 使用 RGB、保持不透明；重复 ID 会报错。数据包通过 `texture_presets` 引用外部注册的 ID。锁定外观、存档、网络同步均保留映射；旧数据包未配置时不启用预设。旧锁定外观若只保存了模型 ID，会从当前数据包中匹配同模型的外观条目补齐缺失的 texture_presets、preserved_textures 和 cover_model；显式空映射/空列表仍可禁用，不覆盖已有值。

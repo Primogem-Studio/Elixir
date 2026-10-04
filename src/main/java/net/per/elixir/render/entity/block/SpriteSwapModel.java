@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -20,20 +21,24 @@ public class SpriteSwapModel implements BakedModel {
     private final Map<Direction, List<BakedQuad>> quads;
     private final List<BakedQuad> noSideQuads;
 
-    public SpriteSwapModel(BakedModel delegate, TextureAtlasSprite sprite, BlockState state) {
+    public SpriteSwapModel(BakedModel delegate, TextureAtlasSprite sprite, BlockState state, List<ResourceLocation> preservedTextures) {
         this.delegate = delegate;
         var random = RandomSource.create();
         this.quads = new EnumMap<>(Direction.class);
         for (var side : Direction.values()) {
-            this.quads.put(side, swap(delegate.getQuads(state, side, random), sprite));
+            this.quads.put(side, swap(delegate.getQuads(state, side, random), sprite, preservedTextures));
         }
-        this.noSideQuads = swap(delegate.getQuads(state, null, random), sprite);
+        this.noSideQuads = swap(delegate.getQuads(state, null, random), sprite, preservedTextures);
     }
 
-    private static List<BakedQuad> swap(List<BakedQuad> source, TextureAtlasSprite sprite) {
+    private static List<BakedQuad> swap(List<BakedQuad> source, TextureAtlasSprite sprite, List<ResourceLocation> preservedTextures) {
         if (source.isEmpty()) return List.of();
         var out = new ArrayList<BakedQuad>(source.size());
         for (var quad : source) {
+            if (preservedTextures.contains(quad.getSprite().contents().name())) {
+                out.add(quad);
+                continue;
+            }
             out.add(new BakedQuad(remap(quad.getVertices(), quad.getSprite(), sprite), quad.getTintIndex(), quad.getDirection(), sprite, quad.isShade()));
         }
         return out;

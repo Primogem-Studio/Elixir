@@ -217,6 +217,7 @@ public abstract class AbstractAlchemyFurnaceBlockEntity extends BaseContainerBlo
         tag.putFloat("targetTemp", targetTemp);
         tag.putInt("totalTicks", totalTicks);
         tag.putInt("pharmaLimit", pharmaLimit);
+        tag.putBoolean("empty", empty);
         tag.putFloat("exp", exp);
         tag.putInt("progress", progress);
         tag.putBoolean("started", started);
@@ -311,6 +312,13 @@ public abstract class AbstractAlchemyFurnaceBlockEntity extends BaseContainerBlo
         for (var i = 0; i < materialSlotCount(); i++) {
             if (items.get(i).isEmpty()) items.set(i, ItemStack.EMPTY);
         }
+    }
+
+    public ElixirComponent predictedElixir() {
+        if (!started || empty || offMaterial == null || level == null) return null;
+        double s = (extraStability(level, worldPosition) + stability) * (1 + tempStability / (Math.abs(tempStability) + 50));
+        if (!isCovered(level)) s /= 2;
+        return new ElixirComponent(offMaterial, ElixirMath.rawPharm(pharma, exp, s), List.of());
     }
 
     private void process(Level level, BlockPos pos) {

@@ -20,6 +20,7 @@ import net.per.elixir.network.SetFurnaceSkinPayload;
 import net.per.elixir.registry.ElixirBlocks;
 import net.per.elixir.registry.ElixirRegistries;
 import net.per.elixir.registry.data.FurnaceVisual;
+import net.per.elixir.render.entity.block.FurnaceTexturePresets;
 import net.per.elixir.render.entity.block.LargeFurnaceRenderer;
 
 import java.util.ArrayList;
@@ -48,7 +49,7 @@ public class FurnaceSkinScreen extends Screen {
     }
 
     private record Models(BakedModel body, BakedModel cover, net.minecraft.world.level.block.state.BlockState bodyState,
-                          net.minecraft.world.level.block.state.BlockState coverState) {
+                          net.minecraft.world.level.block.state.BlockState coverState, FurnaceVisual visual) {
     }
 
     private final int size;
@@ -121,7 +122,7 @@ public class FurnaceSkinScreen extends Screen {
         if (level == null) return -1;
         FurnaceVisual current;
         if (level.getBlockEntity(core) instanceof LargeFurnaceBlockEntity be && be.isVisualPinned()) {
-            current = be.pinnedVisual();
+            current = be.currentVisual(level).flattened();
             pinned = true;
         } else {
             var def = FurnaceVisual.getDefault(level);
@@ -460,12 +461,12 @@ public class FurnaceSkinScreen extends Screen {
         var body = visual.model().isPresent()
                 ? LargeFurnaceRenderer.resolveModel(mc, visual.model().get(), mc.getBlockRenderer().getBlockModel(furnaceState))
                 : mc.getBlockRenderer().getBlockModel(furnaceState);
-        body = LargeFurnaceRenderer.swapTexture(mc, body, furnaceState, visual.texture().orElse(null));
+        body = LargeFurnaceRenderer.swapTexture(mc, body, furnaceState, visual.texture().orElse(null), FurnaceTexturePresets.preservedTextures(visual));
         var cover = visual.coverModel().isPresent()
                 ? LargeFurnaceRenderer.resolveModel(mc, visual.coverModel().get(), mc.getBlockRenderer().getBlockModel(coverState))
                 : mc.getBlockRenderer().getBlockModel(coverState);
-        cover = LargeFurnaceRenderer.swapTexture(mc, cover, coverState, visual.coverTexture().orElse(null));
-        return new Models(body, cover, furnaceState, coverState);
+        cover = LargeFurnaceRenderer.swapTexture(mc, cover, coverState, visual.coverTexture().orElse(null), FurnaceTexturePresets.preservedTextures(visual));
+        return new Models(body, cover, furnaceState, coverState, visual);
     }
 
     private void renderFurnace(GuiGraphics g, Models models, float cx, float cy, float scale) {
@@ -481,10 +482,11 @@ public class FurnaceSkinScreen extends Screen {
         var renderer = mc.getBlockRenderer().getModelRenderer();
         com.mojang.blaze3d.platform.Lighting.setupForFlatItems();
         try {
-            renderer.renderModel(pose.last(), buf, models.bodyState(), models.body(), 1f, 1f, 1f, 0xF000F0, 0);
+            var furnace = mc.level != null && mc.level.getBlockEntity(core) instanceof net.per.elixir.block.entity.LargeFurnaceBlockEntity be ? be : null;
+            FurnaceTexturePresets.render(models.visual(), furnace, mc.getTimer().getGameTimeDeltaPartialTick(true), pose, buf, models.bodyState(), models.body(), 0xF000F0, 0);
             pose.pushPose();
             pose.translate(0.0F, 1.0F, 0.0F);
-            renderer.renderModel(pose.last(), buf, models.coverState(), models.cover(), 1f, 1f, 1f, 0xF000F0, 0);
+            FurnaceTexturePresets.render(models.visual(), furnace, mc.getTimer().getGameTimeDeltaPartialTick(true), pose, buf, models.coverState(), models.cover(), 0xF000F0, 0);
             pose.popPose();
             g.flush();
         } finally {
