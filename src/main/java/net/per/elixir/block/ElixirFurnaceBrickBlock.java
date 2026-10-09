@@ -67,7 +67,8 @@ public class ElixirFurnaceBrickBlock extends Block implements EntityBlock {
 
     @Override
     public boolean skipRendering(BlockState state, BlockState adjacentState, Direction direction) {
-        return adjacentState.is(this) || super.skipRendering(state, adjacentState, direction);
+        return (adjacentState.is(this) && !adjacentState.getValue(FORMED))
+                || super.skipRendering(state, adjacentState, direction);
     }
 
     @Override

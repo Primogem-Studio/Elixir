@@ -106,7 +106,7 @@ public class LargeFurnaceRenderer implements BlockEntityRenderer<LargeFurnaceBlo
             default -> 270f;
         };
         poseStack.translate(0.5, 0, 0.5);
-        poseStack.mulPose(Axis.YP.rotationDegrees(yaw));
+        poseStack.mulPose(Axis.YP.rotationDegrees(-yaw));
         poseStack.translate(-0.5, 0, -0.5);
     }
 

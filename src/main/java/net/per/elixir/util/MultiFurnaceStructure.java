@@ -24,15 +24,15 @@ import net.per.elixir.network.OpenFurnaceSkinPayload;
 import net.per.elixir.registry.ElixirBlocks;
 import net.per.elixir.registry.ElixirItems;
 
-import java.util.ArrayDeque;
-import java.util.HashSet;
-import java.util.Set;
-import java.util.function.Predicate;
-
 public final class MultiFurnaceStructure {
     public static final int MIN_SIZE = 3;
 
     private record Bounds(BlockPos min, int size) {
+        boolean contains(BlockPos pos) {
+            return pos.getX() >= min.getX() && pos.getX() < min.getX() + size
+                    && pos.getY() >= min.getY() && pos.getY() < min.getY() + size
+                    && pos.getZ() >= min.getZ() && pos.getZ() < min.getZ() + size;
+        }
     }
 
     private MultiFurnaceStructure() {
@@ -42,31 +42,39 @@ public final class MultiFurnaceStructure {
         return ElixirConfig.maxFurnaceSize;
     }
 
-    private static Bounds scan(Level level, BlockPos pos, Predicate<BlockPos> part) {
-        var min = pos;
-        while (part.test(min.west())) min = min.west();
-        while (part.test(min.below())) min = min.below();
-        while (part.test(min.north())) min = min.north();
-        int sx = 0, sy = 0, sz = 0;
-        for (var p = min; part.test(p); p = p.east()) sx++;
-        for (var p = min; part.test(p); p = p.above()) sy++;
-        for (var p = min; part.test(p); p = p.south()) sz++;
-        if (sx != sy || sy != sz) return null;
-        return new Bounds(min, sx);
+    private static Bounds scan(Level level, BlockPos pos) {
+        int max = maxSize();
+        int width = 2 * max - 1;
+        var origin = pos.offset(1 - max, 1 - max, 1 - max);
+        int[][][] cubes = new int[width + 1][width + 1][width + 1];
+        Bounds best = null;
+        for (int x = 1; x <= width; x++)
+            for (int y = 1; y <= width; y++)
+                for (int z = 1; z <= width; z++) {
+                    var p = origin.offset(x - 1, y - 1, z - 1);
+                    if (!level.hasChunkAt(p) || !isUnformedBrick(level, p)) continue;
+                    // Largest solid cube ending at p; extra connected bricks do not define its bounds.
+                    int n = Math.min(cubes[x - 1][y][z], cubes[x][y - 1][z]);
+                    n = Math.min(n, cubes[x][y][z - 1]);
+                    n = Math.min(n, cubes[x - 1][y - 1][z]);
+                    n = Math.min(n, cubes[x - 1][y][z - 1]);
+                    n = Math.min(n, cubes[x][y - 1][z - 1]);
+                    n = Math.min(n, cubes[x - 1][y - 1][z - 1]);
+                    cubes[x][y][z] = n = Math.min(max, n + 1);
+                    if (n < MIN_SIZE || best != null && n <= best.size()) continue;
+                    var candidate = new Bounds(p.offset(1 - n, 1 - n, 1 - n), n);
+                    if (candidate.contains(pos)) best = candidate;
+                }
+        return best;
     }
 
     public static boolean tryForm(Level level, BlockPos pos, Direction facing) {
         if (level.isClientSide) return false;
         if (!isUnformedBrick(level, pos)) return false;
-        var b = scan(level, pos, p -> isUnformedBrick(level, p));
+        var b = scan(level, pos);
         if (b == null) return false;
         int n = b.size();
-        if (n < MIN_SIZE || n > maxSize()) return false;
         var min = b.min();
-        for (int x = 0; x < n; x++)
-            for (int y = 0; y < n; y++)
-                for (int z = 0; z < n; z++)
-                    if (!isUnformedBrick(level, min.offset(x, y, z))) return false;
 
         BlockPos center = centerOf(min, n);
         level.setBlockAndUpdate(center, ElixirBlocks.elixir_furnace_core.get().defaultBlockState());
@@ -89,6 +97,7 @@ public final class MultiFurnaceStructure {
                         be.setChanged();
                     }
                 }
+        level.sendBlockUpdated(center, level.getBlockState(center), level.getBlockState(center), Block.UPDATE_CLIENTS);
         level.playSound(null, center, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0f, 1.0f);
         return true;
     }
@@ -100,20 +109,21 @@ public final class MultiFurnaceStructure {
 
     public static BlockPos findCore(Level level, BlockPos pos) {
         if (!isFormedPart(level, pos)) return null;
-        var b = scan(level, pos, p -> isFormedPart(level, p));
-        if (b == null) return null;
-        int n = b.size();
-        if (n < MIN_SIZE || n > maxSize()) return null;
-        var center = centerOf(b.min(), n);
-        if (level.getBlockState(center).is(ElixirBlocks.elixir_furnace_core.get())) return center;
-        return null;
+        return findContainingCore(level, pos);
     }
 
-    public static BlockPos findCoreNear(Level level, BlockPos pos) {
-        for (var dir : Direction.values()) {
-            var core = findCore(level, pos.relative(dir));
-            if (core != null) return core;
-        }
+    private static BlockPos findContainingCore(Level level, BlockPos pos) {
+        int radius = maxSize() / 2;
+        for (int cx = (pos.getX() - radius) >> 4; cx <= (pos.getX() + radius) >> 4; cx++)
+            for (int cz = (pos.getZ() - radius) >> 4; cz <= (pos.getZ() + radius) >> 4; cz++) {
+                if (!level.hasChunk(cx, cz)) continue;
+                for (var be : level.getChunk(cx, cz).getBlockEntities().values()) {
+                    if (!(be instanceof LargeFurnaceBlockEntity lbe) || lbe.disposed) continue;
+                    int half = (lbe.size() - 1) / 2;
+                    var bounds = new Bounds(lbe.getBlockPos().offset(-half, -half, -half), lbe.size());
+                    if (bounds.contains(pos)) return lbe.getBlockPos();
+                }
+            }
         return null;
     }
 
@@ -133,21 +143,11 @@ public final class MultiFurnaceStructure {
 
     public static void onPartRemoved(Level level, BlockPos brokenPos, BlockPos dropPos) {
         if (level.isClientSide) return;
-        var corePos = findCoreNear(level, brokenPos);
+        // The removed position still belongs to its original cube, never to a touching neighbour.
+        var corePos = findContainingCore(level, brokenPos);
         if (corePos != null && level.getBlockEntity(corePos) instanceof LargeFurnaceBlockEntity lbe) {
             dissolveCore(level, lbe, dropPos);
-            return;
         }
-        var region = floodFormed(level, brokenPos);
-        if (region.isEmpty()) return;
-        for (var p : region) {
-            if (level.getBlockState(p).is(ElixirBlocks.elixir_furnace_core.get())
-                    && level.getBlockEntity(p) instanceof LargeFurnaceBlockEntity lbe) {
-                dissolveCore(level, lbe, dropPos);
-                return;
-            }
-        }
-        dissolveRegion(level, region);
     }
 
     private static void dissolveCore(Level level, LargeFurnaceBlockEntity lbe, BlockPos dropPos) {
@@ -159,18 +159,6 @@ public final class MultiFurnaceStructure {
         var min = lbe.getBlockPos().offset(-half, -half, -half);
         convertRegion(level, min, n, n, n);
         level.playSound(null, min, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.0f, 1.0f);
-    }
-
-    private static void dissolveRegion(Level level, Set<BlockPos> region) {
-        BlockPos soundPos = null;
-        for (var p : region) {
-            if (!isActivePart(level.getBlockState(p))) continue;
-            level.setBlock(p, ElixirBlocks.elixir_furnace_brick.get().defaultBlockState(), 2);
-            level.removeBlockEntity(p);
-            if (soundPos == null) soundPos = p;
-        }
-        if (soundPos != null)
-            level.playSound(null, soundPos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.0f, 1.0f);
     }
 
     private static void convertRegion(Level level, BlockPos min, int sx, int sy, int sz) {
@@ -188,25 +176,6 @@ public final class MultiFurnaceStructure {
         if (state.is(ElixirBlocks.elixir_furnace_core.get())) return true;
         return state.is(ElixirBlocks.elixir_furnace_brick.get())
                 && state.getValue(ElixirFurnaceBrickBlock.FORMED);
-    }
-
-    private static Set<BlockPos> floodFormed(Level level, BlockPos brokenPos) {
-        var region = new HashSet<BlockPos>();
-        var queue = new ArrayDeque<BlockPos>();
-        for (var dir : Direction.values()) {
-            var p = brokenPos.relative(dir);
-            if (isFormedPart(level, p) && region.add(p)) queue.add(p);
-        }
-        int cap = maxSize() * maxSize() * maxSize();
-        while (!queue.isEmpty() && region.size() < cap) {
-            var p = queue.poll();
-            for (var dir : Direction.values()) {
-                var q = p.relative(dir);
-                if (region.size() >= cap) return region;
-                if (isFormedPart(level, q) && region.add(q)) queue.add(q);
-            }
-        }
-        return region;
     }
 
     public static ItemInteractionResult handleUseItemOn(Level level, BlockPos pos, Player player, ItemStack stack) {
