@@ -231,16 +231,18 @@ public class ElixirFurnaceHud {
     }
 
     private static float spring(float dt, float[] state, float target) {
-        if (dt < 0f || Float.isNaN(state[0]) || dt > 0.5f) {
+        if (!Float.isFinite(dt) || dt < 0f || dt > 0.5f
+                || !Float.isFinite(state[0]) || !Float.isFinite(state[1])) {
             state[0] = target;
             state[1] = 0f;
             return target;
         }
         var omega = (float) Math.sqrt(SPRING_STIFFNESS);
-        var damping = 2f * omega;
-        var a = SPRING_STIFFNESS * (target - state[0]) - damping * state[1];
-        state[1] += a * dt;
-        state[0] += state[1] * dt;
+        var offset = state[0] - target;
+        var coefficient = state[1] + omega * offset;
+        var decay = (float) Math.exp(-omega * dt);
+        state[0] = target + (offset + coefficient * dt) * decay;
+        state[1] = (state[1] - omega * coefficient * dt) * decay;
         return state[0];
     }
 
