@@ -14,6 +14,8 @@ public class ElixirNetwork {
     @SubscribeEvent
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("1");
+        registrar.optional().playToClient(SyncPharmaLimitPayload.TYPE, SyncPharmaLimitPayload.CODEC,
+                (payload, context) -> ElixirConfig.serverPharmaLimit = payload.limit());
         registrar.playToClient(SyncFurnaceConfigPayload.TYPE, SyncFurnaceConfigPayload.STREAM_CODEC, SyncFurnaceConfigPayload::handle);
         registrar.playToClient(OpenFurnaceSkinPayload.TYPE, OpenFurnaceSkinPayload.STREAM_CODEC, OpenFurnaceSkinPayload::handle);
         registrar.playToClient(SyncFurnaceSkinPayload.TYPE, SyncFurnaceSkinPayload.STREAM_CODEC, SyncFurnaceSkinPayload::handle);
@@ -26,6 +28,7 @@ public class ElixirNetwork {
 
     public static void syncFurnaceConfigTo(ServerPlayer player) {
         if (!player.server.isDedicatedServer()) return;
+        SyncPharmaLimitPayload.sendTo(player);
         PacketDistributor.sendToPlayer(player, new SyncFurnaceConfigPayload(
                 ElixirConfig.maxFurnaceSize,
                 ElixirConfig.multifurnaceSlotsBase,

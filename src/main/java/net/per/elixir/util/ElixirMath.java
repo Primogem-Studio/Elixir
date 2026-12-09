@@ -17,7 +17,11 @@ public final class ElixirMath {
     }
 
     public static int finalPharm(Holder<Material> off, int raw) {
-        return Mth.clamp(ElixirHelper.calc(off.value(), raw, off.value().base()), -pharmaLimited, pharmaLimited);
+        return finalPharm(off, raw, pharmaLimited);
+    }
+
+    public static int finalPharm(Holder<Material> off, int raw, int limit) {
+        return Mth.clamp(ElixirHelper.calc(off.value(), raw, off.value().base()), -limit, limit);
     }
 
     public static int predictPharm(Holder<Material> off, int pharma, float exp, double s) {

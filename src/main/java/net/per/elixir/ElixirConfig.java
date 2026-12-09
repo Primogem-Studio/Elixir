@@ -2,11 +2,15 @@ package net.per.elixir;
 
 import com.electronwill.nightconfig.core.Config;
 import com.electronwill.nightconfig.core.InMemoryFormat;
+import com.electronwill.nightconfig.core.file.FileWatcher;
 import com.electronwill.nightconfig.core.io.WritingMode;
 import com.electronwill.nightconfig.toml.TomlParser;
 import com.electronwill.nightconfig.toml.TomlWriter;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.per.elixir.network.SyncPharmaLimitPayload;
 
+import java.io.IOException;
 import java.io.StringReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,7 +18,8 @@ import java.util.HashMap;
 
 public class ElixirConfig {
     private static final Path CONFIG_PATH = FMLPaths.CONFIGDIR.get().resolve("elixir.toml");
-    public static int pharmaLimited;
+    public static volatile int pharmaLimited;
+    public static Integer serverPharmaLimit;
     public static int pharmaConversionRate;
     public static int highestPharmaLimited;
     public static int timeConversionRate;
@@ -148,13 +153,33 @@ public class ElixirConfig {
         multifurnaceSlotsCap = Math.max(multifurnaceSlotsBase, c.getOrElse("multifurnace_slots_cap", 128));
         multifurnaceLightLevel = Math.clamp(c.getOrElse("multifurnace_light_level", 15), 0, 15);
         save();
+        FileWatcher.defaultInstance().setWatch(CONFIG_PATH, ElixirConfig::reloadPharmaLimit);
+    }
+
+    private static void reloadPharmaLimit() {
+        try {
+            var config = parseConfig();
+            Integer limit = config.get("pharma_limited");
+            if (limit == null || limit < 0 || limit == pharmaLimited) return;
+            pharmaLimited = limit;
+            var server = ServerLifecycleHooks.getCurrentServer();
+            if (server != null && server.isDedicatedServer()) {
+                server.execute(() -> server.getPlayerList().getPlayers().forEach(SyncPharmaLimitPayload::sendTo));
+            }
+        } catch (Exception e) {
+            Elixir.LOGGER.warn("读取更新的药理上限失败，保留当前值", e);
+        }
+    }
+
+    private static Config parseConfig() throws IOException {
+        var text = Files.readString(CONFIG_PATH);
+        if (!text.isEmpty() && text.charAt(0) == '\uFEFF') text = text.substring(1);
+        return new TomlParser().parse(new StringReader(text));
     }
 
     private static Config readConfig() {
         try {
-            var text = Files.readString(CONFIG_PATH);
-            if (!text.isEmpty() && text.charAt(0) == '\uFEFF') text = text.substring(1);
-            return new TomlParser().parse(new StringReader(text));
+            return parseConfig();
         } catch (Exception e) {
             Elixir.LOGGER.error("[E]读取配置文件失败，将使用默认配置", e);
             return Config.of(() -> new HashMap<String, Object>(), InMemoryFormat.defaultInstance());
@@ -162,6 +187,7 @@ public class ElixirConfig {
     }
 
     public static void restoreLocal() {
+        serverPharmaLimit = null;
         serverSynced = false;
         maxFurnaceSize = localMaxFurnaceSize;
         multifurnaceSlotsBase = localMultifurnaceSlotsBase;

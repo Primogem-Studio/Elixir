@@ -1,9 +1,107 @@
 {
-  "parent": "item/generated",
+  "render_type": "elixir:pill",
+  "gui_light": "front",
   "textures": {
-    "layer0": "elixir:item/elixir_layer_4",
-    "layer1": "elixir:item/elixir_layer_3",
-    "layer2": "elixir:item/elixir_layer_2",
-    "layer3": "elixir:item/elixir_layer_1"
-  }
+    "core": "elixir:item/elixir_core",
+    "rim": "elixir:item/elixir_rim",
+    "particle": "#rim"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [-5.06, -14.37, -38.24],
+      "translation": [0.75, 2, 0.5],
+      "scale": [0.2, 0.2, 0.2]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [-4.25, -13.33, -34.83],
+      "translation": [0, 2.5, 0],
+      "scale": [0.2, 0.2, 0.2]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, 17.25, 0],
+      "translation": [0, 2.25, 0],
+      "scale": [0.2, 0.2, 0.2]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 0, 17.75],
+      "translation": [0, 2.5, 0],
+      "scale": [0.2, 0.2, 0.2]
+    },
+    "ground": {
+      "translation": [0, 3.5, 0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    "gui": {
+      "rotation": [27.74, -57.58, 8.88],
+      "translation": [0, 3, 0]
+    },
+    "fixed": {
+      "translation": [0, 0, -1],
+      "scale": [0.2, 0.2, 0.2]
+    }
+  },
+  "elements": [
+    {
+      "name": "Core level 1",
+      "from": [4, 1, 4],
+      "to": [11, 8, 11],
+      "faces": {
+        "north": {"uv": [0.0, 0.0, 1.75, 1.75], "texture": "#core", "tintindex": 3},
+        "east": {"uv": [0.0, 1.75, 1.75, 3.5], "texture": "#core", "tintindex": 3},
+        "south": {"uv": [1.75, 0.0, 3.5, 1.75], "texture": "#core", "tintindex": 3},
+        "up": {"uv": [0.0, 3.5, 1.75, 5.25], "texture": "#core", "tintindex": 3}
+      }
+    },
+    {
+      "name": "Core level 2",
+      "from": [4, 1, 4],
+      "to": [11, 8, 11],
+      "faces": {
+        "north": {"uv": [8.0, 0.0, 9.75, 1.75], "texture": "#core", "tintindex": 2},
+        "east": {"uv": [8.0, 1.75, 9.75, 3.5], "texture": "#core", "tintindex": 2},
+        "south": {"uv": [9.75, 0.0, 11.5, 1.75], "texture": "#core", "tintindex": 2},
+        "west": {"uv": [9.75, 1.75, 11.5, 3.5], "texture": "#core", "tintindex": 2},
+        "up": {"uv": [8.0, 3.5, 9.75, 5.25], "texture": "#core", "tintindex": 2},
+        "down": {"uv": [11.5, 0.0, 13.25, 1.75], "texture": "#core", "tintindex": 2}
+      }
+    },
+    {
+      "name": "Core level 3",
+      "from": [4, 1, 4],
+      "to": [11, 8, 11],
+      "faces": {
+        "north": {"uv": [0.0, 8.0, 1.75, 9.75], "texture": "#core", "tintindex": 1},
+        "east": {"uv": [0.0, 9.75, 1.75, 11.5], "texture": "#core", "tintindex": 1},
+        "south": {"uv": [1.75, 8.0, 3.5, 9.75], "texture": "#core", "tintindex": 1},
+        "west": {"uv": [1.75, 9.75, 3.5, 11.5], "texture": "#core", "tintindex": 1},
+        "up": {"uv": [0.0, 11.5, 1.75, 13.25], "texture": "#core", "tintindex": 1},
+        "down": {"uv": [3.5, 8.0, 5.25, 9.75], "texture": "#core", "tintindex": 1}
+      }
+    },
+    {
+      "name": "Core level 4",
+      "from": [4, 1, 4],
+      "to": [11, 8, 11],
+      "faces": {
+        "north": {"uv": [8.0, 8.0, 9.75, 9.75], "texture": "#core", "tintindex": 0},
+        "east": {"uv": [8.0, 9.75, 9.75, 11.5], "texture": "#core", "tintindex": 0},
+        "south": {"uv": [9.75, 8.0, 11.5, 9.75], "texture": "#core", "tintindex": 0},
+        "west": {"uv": [9.75, 9.75, 11.5, 11.5], "texture": "#core", "tintindex": 0},
+        "down": {"uv": [11.5, 8.0, 13.25, 9.75], "texture": "#core", "tintindex": 0}
+      }
+    },
+    {
+      "name": "Inverted rim",
+      "from": [11.5, 0.5, 3.5],
+      "to": [3.5, 8.5, 11.5],
+      "faces": {
+        "up": {"uv": [0, 0, 16, 16], "texture": "#rim", "tintindex": 4},
+        "north": {"uv": [0, 0, 16, 16], "texture": "#rim", "tintindex": 4},
+        "east": {"uv": [0, 0, 16, 16], "texture": "#rim", "tintindex": 4},
+        "south": {"uv": [0, 0, 16, 16], "texture": "#rim", "tintindex": 4},
+        "west": {"uv": [0, 0, 16, 16], "texture": "#rim", "tintindex": 4},
+        "down": {"uv": [0, 0, 16, 16], "texture": "#rim", "tintindex": 4}
+      }
+    }
+  ]
 }

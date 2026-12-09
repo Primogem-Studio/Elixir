@@ -1,15 +1,20 @@
 package net.per.elixir.event;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.datafixers.util.Either;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -30,6 +35,7 @@ import net.per.elixir.client.ElixirFurnaceScreen;
 import net.per.elixir.client.FurnaceSkinScreen;
 import net.per.elixir.client.LargeFurnaceScreen;
 import net.per.elixir.data.DanPouchMenu;
+import net.per.elixir.data.ElixirComponent;
 import net.per.elixir.data.ElixirFurnaceMenu;
 import net.per.elixir.data.LargeFurnaceMenu;
 import net.per.elixir.item.DanPouchItem;
@@ -42,10 +48,13 @@ import net.per.elixir.registry.ElixirItems;
 import net.per.elixir.registry.ElixirRegistries;
 import net.per.elixir.registry.data.FurnaceVisual;
 import net.per.elixir.registry.data.Material;
+import net.per.elixir.render.ElixirSpinModel;
+import net.per.elixir.render.entity.ElixirProjectileRenderer;
 import net.per.elixir.render.entity.block.LargeFurnaceRenderer;
 import net.per.elixir.render.tooltip.AlchemicalFormulaDetailTooltip;
 import net.per.elixir.render.tooltip.AlchemicalFormulaTooltip;
 import net.per.elixir.util.ElixirHelper;
+import net.per.elixir.util.ElixirMath;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
@@ -82,6 +91,7 @@ public class ClientEvent {
 
     @SubscribeEvent
     private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        lastTintedElixir = null;
         ElixirConfig.restoreLocal();
     }
 
@@ -95,6 +105,7 @@ public class ClientEvent {
 
     @SubscribeEvent
     private static void onTagsUpdated(TagsUpdatedEvent event) {
+        lastTintedElixir = null;
         var access = event.getRegistryAccess();
         if (access.registry(ElixirRegistries.MATERIAL).isPresent()) {
             ElixirHelper.flushClient(access);
@@ -103,8 +114,14 @@ public class ClientEvent {
 
     @SubscribeEvent
     private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ElixirEntityTypes.elixir.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(ElixirEntityTypes.elixir.get(), ElixirProjectileRenderer::new);
         event.registerBlockEntityRenderer(LargeFurnaceBlockEntity.Type, LargeFurnaceRenderer::new);
+    }
+
+    @SubscribeEvent
+    private static void onBakeItemModels(ModelEvent.ModifyBakingResult event) {
+        event.getModels().computeIfPresent(ModelResourceLocation.inventory(ElixirItems.elixir.getId()),
+                (id, model) -> new ElixirSpinModel(model));
     }
 
     @SubscribeEvent
@@ -129,6 +146,21 @@ public class ClientEvent {
         visual.coverModel().ifPresent(rl -> event.register(new ModelResourceLocation(rl, "standalone")));
         visual.tiers().values().forEach(v -> collectModels(v, event));
         visual.options().forEach(v -> collectModels(v, event));
+    }
+
+    @SubscribeEvent
+    private static void onRegisterRenderTypes(RegisterNamedRenderTypesEvent event) {
+        // Draw the core before the inward-facing rim, so their overlap only blends once.
+        var state = RenderType.CompositeState.builder()
+                .setShaderState(RenderStateShard.RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
+                .setTextureState(new RenderStateShard.TextureStateShard(TextureAtlas.LOCATION_BLOCKS, false, false))
+                .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+                .setLightmapState(RenderStateShard.LIGHTMAP)
+                .setOverlayState(RenderStateShard.OVERLAY)
+                .createCompositeState(true);
+        var pill = RenderType.create("elixir_pill", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS,
+                1536, true, false, state);
+        event.register(ResourceLocation.fromNamespaceAndPath(MOD_ID, "pill"), RenderType.translucent(), pill);
     }
 
     @SubscribeEvent
@@ -268,35 +300,50 @@ public class ClientEvent {
         tips.add(Component.translatable("item.elixir.material.base").withColor(0xB4FF59).append(Component.literal(String.valueOf(m.value().base())).withColor(0xE09EFF)));
     }
 
+    // ItemRenderer requests a tint for every face. Cache the four core tints and the rim.
+    private static final int RIM_TINT = 4;
+    private static final int[] itemTints = new int[RIM_TINT + 1];
+    private static ElixirComponent lastTintedElixir;
+    private static int lastPharmaLimit;
+
     private static int getColor(ItemStack stack, int layer) {
+        if (layer < 0 || layer >= itemTints.length) return -1;
         var com = stack.get(ElixirDataComponents.Elixir);
-        if (com == null) return -1;
-        int textureLayer = 3 - layer;
-        Holder<Material> custom = null;
-        var mixing = new ArrayList<Holder<Material>>();
+        if (com == null) return layer == RIM_TINT ? 0 : 0xBFFFFFFF;
+        int limit = ElixirConfig.serverPharmaLimit == null ? ElixirConfig.pharmaLimited : ElixirConfig.serverPharmaLimit;
+        if (lastTintedElixir != com || lastPharmaLimit != limit) {
+            double ratio = limit > 0 ? ElixirMath.finalPharm(com.off(), com.pharm(), limit) / (double) limit : 0;
+            int opacity = (int) Math.round(255 * (0.75 + 0.25 * Math.max(0, ratio)));
+            int brightness = (int) Math.round(255 * (1 + 0.5 * Math.min(0, ratio)));
+            int modifier = FastColor.ARGB32.color(opacity, brightness, brightness, brightness);
+            for (int i = 0; i < RIM_TINT; i++) {
+                itemTints[i] = FastColor.ARGB32.multiply(materialColor(com, 3 - i), modifier);
+            }
+            int rimOpacity = (int) Math.round(255 * Math.abs(ratio));
+            itemTints[RIM_TINT] = FastColor.ARGB32.color(rimOpacity, itemTints[3]);
+            lastPharmaLimit = limit;
+            lastTintedElixir = com;
+        }
+        return itemTints[layer];
+    }
+
+    private static int materialColor(ElixirComponent com, int textureLayer) {
+        int[] custom = null;
+        int color = -1;
+        int count = 0;
         for (var m : com.main()) {
             var colors = m.value().colors();
             if (colors == null || colors.length == 0) return -1;
             if (colors.length == 4) {
-                if (custom == null) custom = m;
+                if (custom == null) custom = colors;
             } else {
-                mixing.add(m);
+                int next = colors[Math.min(textureLayer, colors.length - 1)];
+                count++;
+                color = color == -1 ? next : blend(color, next, 1.0f / count);
             }
         }
-        if (!mixing.isEmpty()) {
-            int color = -1;
-            int i = 1;
-            for (var m : mixing) {
-                var colors = m.value().colors();
-                var c = colors.length == 1 ? colors[0] : colors[Math.min(textureLayer, colors.length - 1)];
-                color = color == -1 ? c : blend(color, c, 1.0f / i);
-                i++;
-            }
-            return adjustColor(color, textureLayer);
-        }
-        if (custom == null) return -1;
-        var colors = custom.value().colors();
-        return colors[Math.min(textureLayer, colors.length - 1)];
+        if (count != 0) return adjustColor(color, textureLayer);
+        return custom == null ? -1 : custom[textureLayer];
     }
 
     private static int adjustColor(int color, int layer) {
