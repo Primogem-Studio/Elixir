@@ -1,0 +1,98 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#content",
+    "content": "minecraft:block/lava_flow",
+    "lining": "minecraft:block/polished_blackstone"
+  },
+  "elements": [
+    {
+      "name": "North and south fire windows",
+      "from": [5.875, 4.875, 2.25],
+      "to": [10.125, 9.125, 13.75],
+      "faces": {
+        "north": {"uv": [12, 12, 0, 0], "texture": "#content", "tintindex": 0},
+        "south": {"uv": [12, 12, 0, 0], "texture": "#content", "tintindex": 0}
+      }
+    },
+    {
+      "name": "West and east fire windows",
+      "from": [2.25, 4.875, 5.875],
+      "to": [13.75, 9.125, 10.125],
+      "faces": {
+        "west": {"uv": [12, 12, 0, 0], "texture": "#content", "tintindex": 0},
+        "east": {"uv": [12, 12, 0, 0], "texture": "#content", "tintindex": 0}
+      }
+    },
+    {
+      "name": "North and south backing",
+      "from": [5.75, 4.75, 2.375],
+      "to": [10.25, 9.25, 13.625],
+      "faces": {
+        "north": {"uv": [0, 0, 16, 16], "texture": "#lining"},
+        "south": {"uv": [0, 0, 16, 16], "texture": "#lining"}
+      }
+    },
+    {
+      "name": "West and east backing",
+      "from": [2.375, 4.75, 5.75],
+      "to": [13.625, 9.25, 10.25],
+      "faces": {
+        "west": {"uv": [0, 0, 16, 16], "texture": "#lining"},
+        "east": {"uv": [0, 0, 16, 16], "texture": "#lining"}
+      }
+    },
+    {
+      "name": "Firebox",
+      "from": [3.75, 4.375, 3.75],
+      "to": [12.25, 10.375, 12.25],
+      "faces": {
+        "north": {"uv": [0, 0, 16, 12], "texture": "#lining"},
+        "east": {"uv": [0, 0, 16, 12], "texture": "#lining"},
+        "south": {"uv": [0, 0, 16, 12], "texture": "#lining"},
+        "west": {"uv": [0, 0, 16, 12], "texture": "#lining"},
+        "down": {"uv": [0, 0, 16, 16], "texture": "#lining"}
+      }
+    },
+    {
+      "name": "Hearth lining north to south",
+      "from": [3.75, 10.25, 2],
+      "to": [12.25, 10.375, 14],
+      "faces": {
+        "up": {"uv": [3.75, 2, 12.25, 14], "texture": "#lining"}
+      }
+    },
+    {
+      "name": "Hearth lining west to east",
+      "from": [2, 10.25, 3.75],
+      "to": [14, 10.3125, 12.25],
+      "faces": {
+        "up": {"uv": [2, 3.75, 14, 12.25], "texture": "#lining"}
+      }
+    },
+    {
+      "name": "Hearth surface",
+      "from": [3.75, 10.375, 2],
+      "to": [12.25, 10.5, 14],
+      "faces": {
+        "up": {"uv": [12.25, 14, 3.75, 2], "texture": "#content", "tintindex": 0}
+      }
+    },
+    {
+      "name": "Hearth west",
+      "from": [2, 10.375, 3.75],
+      "to": [3.75, 10.5, 12.25],
+      "faces": {
+        "up": {"uv": [14, 12.25, 12.25, 3.75], "texture": "#content", "tintindex": 0}
+      }
+    },
+    {
+      "name": "Hearth east",
+      "from": [12.25, 10.375, 3.75],
+      "to": [14, 10.5, 12.25],
+      "faces": {
+        "up": {"uv": [3.75, 12.25, 2, 3.75], "texture": "#content", "tintindex": 0}
+      }
+    }
+  ]
+}

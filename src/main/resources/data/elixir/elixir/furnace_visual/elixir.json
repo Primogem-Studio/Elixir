@@ -3,14 +3,16 @@
   "options": [
     {},
     {
-      "texture": "elixir:block/elixir_furnace2",
-      "cover_texture": "elixir:block/elixir_furnace_cover2",
+      "model": "elixir:block/solar_furnace_body",
+      "cover_model": "elixir:block/solar_furnace_cover",
+      "preserved_textures": ["elixir:block/solar_furnace"],
       "active_texture": "minecraft:block/water_still",
       "active_color": "#3F76E4"
     },
     {
-      "texture": "elixir:block/elixir_furnace_tealx1",
-      "cover_texture": "elixir:block/elixir_furnace_cover_tealx1",
+      "model": "elixir:block/tidal_furnace_body",
+      "cover_model": "elixir:block/tidal_furnace_cover",
+      "preserved_textures": ["elixir:block/tidal_furnace"],
       "active_texture": "minecraft:block/nether_portal"
     },
     {
@@ -33,8 +35,9 @@
   ],
   "tiers": {
     "7": {
-      "texture": "elixir:block/elixir_furnace2",
-      "cover_texture": "elixir:block/elixir_furnace_cover2",
+      "model": "elixir:block/solar_furnace_body",
+      "cover_model": "elixir:block/solar_furnace_cover",
+      "preserved_textures": ["elixir:block/solar_furnace"],
       "active_texture": "minecraft:block/water_still",
       "active_color": "#3F76E4"
     },

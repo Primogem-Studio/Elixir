@@ -197,6 +197,7 @@ public class LargeFurnaceBlockEntity extends AbstractAlchemyFurnaceBlockEntity {
         if (size < 3 || size > maxFurnaceSize) size = 3;
         facing = Direction.from2DDataValue(tag.getInt("facing"));
         pinnedVisual = readPinnedVisual(tag);
+        if (pinnedVisual != null) pinnedVisual = pinnedVisual.upgradePinnedSkin();
         super.loadAdditional(tag, provider);
     }
 

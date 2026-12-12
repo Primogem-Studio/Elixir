@@ -38,6 +38,25 @@ public record FurnaceVisual(
     public static final ResourceLocation FALLBACK_ID = ResourceLocation.fromNamespaceAndPath(MOD_ID, "elixir");
     public static final ResourceLocation DEFAULT_ACTIVE_TEXTURE = ResourceLocation.withDefaultNamespace("block/lava_flow");
 
+    private static final Map<Integer, ResourceLocation> BUILTIN_TIER_MODELS = Map.of(
+            7, ResourceLocation.fromNamespaceAndPath(MOD_ID, "block/solar_furnace_body"),
+            31, ResourceLocation.fromNamespaceAndPath(MOD_ID, "block/elixir_furnace_test"));
+
+    private record LegacyTextures(ResourceLocation body, ResourceLocation cover) {
+        private LegacyTextures(String namespace, String body, String cover) {
+            this(ResourceLocation.fromNamespaceAndPath(namespace, "block/" + body),
+                    ResourceLocation.fromNamespaceAndPath(namespace, "block/" + cover));
+        }
+    }
+
+    private static final Map<LegacyTextures, String> LEGACY_SKINS = Map.of(
+            new LegacyTextures(MOD_ID, "elixir_furnace2", "elixir_furnace_cover2"), "solar",
+            new LegacyTextures(MOD_ID, "elixir_furnace_tealx1", "elixir_furnace_cover_tealx1"), "tidal",
+            new LegacyTextures("create", "elixir_furnace_create", "elixir_furnace_cover_create"), "brass",
+            new LegacyTextures("ae2", "elixir_furnace_appliedenergistics2", "elixir_furnace_cover_appliedenergistics2"), "fluix",
+            new LegacyTextures("ae2", "elixir_furnace_appliedenergistics2", "elixir_furnace_cover_appliedenergistics2_2"), "fluix",
+            new LegacyTextures("ae2", "elixir_furnace_ae2_machine", "elixir_furnace_cover_ae2_machine"), "fluix");
+
     public static final Codec<Integer> COLOR = Codec.withAlternative(
             Codec.STRING.xmap(FurnaceVisual::parseColor, c -> "#" + String.format("%06X", c & 0xFFFFFF)),
             Codec.INT
@@ -68,12 +87,16 @@ public record FurnaceVisual(
     }
 
     public FurnaceVisual select(int size, long seed) {
+        var tier = tiers.get(size);
+        // The built-in tier models are complete skins. Do not mix in a random lid or shader.
+        if (tier != null && tier.model.isPresent() && tier.model.get().equals(BUILTIN_TIER_MODELS.get(size))) {
+            return merge(tier);
+        }
         var part = this;
         if (!options.isEmpty()) {
             var index = random ? (int) Math.floorMod(mix(seed), options.size()) : Math.clamp(fixed, 0, options.size() - 1);
             part = part.merge(options.get(index));
         }
-        var tier = tiers.get(size);
         if (tier != null) part = part.merge(tier);
         return part;
     }
@@ -103,6 +126,18 @@ public record FurnaceVisual(
     public FurnaceVisual flattened() {
         return new FurnaceVisual(model, texture, coverModel, coverTexture, activeTexture, activeColor,
                 Map.of(), false, 0, List.of(), preservedTextures, texturePresets);
+    }
+
+    // Old seals stored the texture pair itself. Only upgrade complete built-in pairs.
+    public FurnaceVisual upgradePinnedSkin() {
+        if (model.isPresent() || coverModel.isPresent() || texture.isEmpty() || coverTexture.isEmpty()
+                || preservedTextures.isPresent() || texturePresets.isPresent()) return this;
+        var style = LEGACY_SKINS.get(new LegacyTextures(texture.get(), coverTexture.get()));
+        if (style == null) return this;
+        var atlas = ResourceLocation.fromNamespaceAndPath(MOD_ID, "block/" + style + "_furnace");
+        return new FurnaceVisual(Optional.of(atlas.withSuffix("_body")), Optional.empty(),
+                Optional.of(atlas.withSuffix("_cover")), Optional.empty(), activeTexture, activeColor,
+                tiers, random, fixed, options, Optional.of(List.of(atlas)), texturePresets);
     }
 
     public FurnaceVisual withModelDefaults(FurnaceVisual defaults) {

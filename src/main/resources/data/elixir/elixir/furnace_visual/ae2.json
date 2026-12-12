@@ -2,18 +2,9 @@
   "random": true,
   "options": [
     {
-      "texture": "ae2:block/elixir_furnace_appliedenergistics2",
-      "cover_texture": "ae2:block/elixir_furnace_cover_appliedenergistics2",
-      "active_texture": "ae2:block/controller_lights"
-    },
-    {
-      "texture": "ae2:block/elixir_furnace_appliedenergistics2",
-      "cover_texture": "ae2:block/elixir_furnace_cover_appliedenergistics2_2",
-      "active_texture": "ae2:block/controller_lights"
-    },
-    {
-      "texture": "ae2:block/elixir_furnace_ae2_machine",
-      "cover_texture": "ae2:block/elixir_furnace_cover_ae2_machine",
+      "model": "elixir:block/fluix_furnace_body",
+      "cover_model": "elixir:block/fluix_furnace_cover",
+      "preserved_textures": ["elixir:block/fluix_furnace"],
       "active_texture": "ae2:block/controller_lights"
     }
   ]

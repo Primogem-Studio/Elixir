@@ -26,11 +26,19 @@ import net.per.elixir.registry.ElixirBlocks;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static net.per.elixir.Elixir.MOD_ID;
 
 public class LargeFurnaceRenderer implements BlockEntityRenderer<LargeFurnaceBlockEntity> {
-    private static final ResourceLocation MASK_MODEL = ResourceLocation.fromNamespaceAndPath(MOD_ID, "block/elixir_furnace_mask");
+    public static final ResourceLocation MASK_MODEL = ResourceLocation.fromNamespaceAndPath(MOD_ID, "block/elixir_furnace_mask");
+    public static final ResourceLocation INSET_MASK = MASK_MODEL.withSuffix("_inset");
+    public static final List<String> INSET_STYLES = List.of("qingluan", "solar", "tidal", "brass", "fluix");
+    private static final Set<ResourceLocation> INSET_BODIES = INSET_STYLES.stream()
+            .map(style -> ResourceLocation.fromNamespaceAndPath(MOD_ID, "block/" + style + "_furnace_body"))
+            .collect(Collectors.toUnmodifiableSet());
+    private static final List<ResourceLocation> MASK_LINING = List.of(ResourceLocation.withDefaultNamespace("block/polished_blackstone"));
     private static final Map<SwapKey, BakedModel> SWAP_CACHE = new HashMap<>();
     private static final int SWAP_CACHE_LIMIT = 256;
 
@@ -74,10 +82,16 @@ public class LargeFurnaceRenderer implements BlockEntityRenderer<LargeFurnaceBlo
         if (customModel) applyFacing(poseStack, be.facing());
         FurnaceTexturePresets.render(part, be, partialTick, poseStack, buf, furnaceState, furnaceModel, light, packedOverlay);
         if (be.started()) {
-            var maskModel = resolveModel(mc, MASK_MODEL, null);
+            // The inset windows sit further inside the shell than the original cross-shaped grilles.
+            boolean inset = customModel && INSET_BODIES.contains(part.model().get());
+            var maskModel = resolveModel(mc, inset ? INSET_MASK : MASK_MODEL, null);
             if (maskModel != null) {
                 var activeTex = part != null ? part.activeTexture().orElse(null) : null;
-                if (activeTex != null) maskModel = swapTexture(mc, maskModel, furnaceState, activeTex, FurnaceTexturePresets.preservedTextures(part));
+                if (activeTex != null) {
+                    // Keep the opaque backing behind animated cutouts such as AE2 controller lights.
+                    maskModel = swapTexture(mc, maskModel, furnaceState, activeTex,
+                            inset ? MASK_LINING : FurnaceTexturePresets.preservedTextures(part));
+                }
                 int color = part != null ? part.activeColor().orElse(0xFFFFFFFF) : 0xFFFFFFFF;
                 dispatcher.getModelRenderer().renderModel(poseStack.last(), buf, furnaceState, maskModel,
                         ((color >> 16) & 0xFF) / 255f, ((color >> 8) & 0xFF) / 255f, (color & 0xFF) / 255f,
@@ -137,10 +151,10 @@ public class LargeFurnaceRenderer implements BlockEntityRenderer<LargeFurnaceBlo
     public static TextureAtlasSprite resolveSprite(Minecraft mc, ResourceLocation texture) {
         var blockAtlas = mc.getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS);
         var sprite = blockAtlas.getSprite(texture);
-        if (!sprite.atlasLocation().equals(MissingTextureAtlasSprite.getLocation())) return sprite;
+        if (!sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation())) return sprite;
         var elixirAtlas = mc.getModelManager().getAtlas(ClientEvent.ELIXIR_BLOCK_ATLAS);
         if (elixirAtlas == null) return null;
         sprite = elixirAtlas.getSprite(texture);
-        return sprite.atlasLocation().equals(MissingTextureAtlasSprite.getLocation()) ? null : sprite;
+        return sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation()) ? null : sprite;
     }
 }

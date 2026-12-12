@@ -2,8 +2,9 @@
   "random": true,
   "options": [
     {
-      "texture": "create:block/elixir_furnace_create",
-      "cover_texture": "create:block/elixir_furnace_cover_create"
+      "model": "elixir:block/brass_furnace_body",
+      "cover_model": "elixir:block/brass_furnace_cover",
+      "preserved_textures": ["elixir:block/brass_furnace"]
     }
   ]
 }

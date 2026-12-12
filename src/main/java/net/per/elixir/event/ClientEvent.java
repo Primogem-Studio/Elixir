@@ -129,9 +129,13 @@ public class ClientEvent {
         event.register(new ModelResourceLocation(ResourceLocation.fromNamespaceAndPath(MOD_ID, "block/elixir_furnace_test"), "standalone"));
         event.register(new ModelResourceLocation(ResourceLocation.fromNamespaceAndPath(MOD_ID, "block/elixir_furnace_outline"), "standalone"));
         event.register(new ModelResourceLocation(ResourceLocation.fromNamespaceAndPath(MOD_ID, "block/elixir_furnace_cover_outline"), "standalone"));
-        event.register(new ModelResourceLocation(ResourceLocation.fromNamespaceAndPath(MOD_ID, "block/qingluan_furnace_body"), "standalone"));
-        event.register(new ModelResourceLocation(ResourceLocation.fromNamespaceAndPath(MOD_ID, "block/qingluan_furnace_cover"), "standalone"));
-        event.register(new ModelResourceLocation(ResourceLocation.fromNamespaceAndPath(MOD_ID, "block/elixir_furnace_mask"), "standalone"));
+        for (var style : LargeFurnaceRenderer.INSET_STYLES) {
+            var base = ResourceLocation.fromNamespaceAndPath(MOD_ID, "block/" + style + "_furnace");
+            event.register(new ModelResourceLocation(base.withSuffix("_body"), "standalone"));
+            event.register(new ModelResourceLocation(base.withSuffix("_cover"), "standalone"));
+        }
+        event.register(new ModelResourceLocation(LargeFurnaceRenderer.MASK_MODEL, "standalone"));
+        event.register(new ModelResourceLocation(LargeFurnaceRenderer.INSET_MASK, "standalone"));
         var level = Minecraft.getInstance().level;
         if (level == null) return;
         level.registryAccess().registry(ElixirRegistries.FURNACE_VISUAL)
